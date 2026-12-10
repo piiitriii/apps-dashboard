@@ -13,5 +13,8 @@ The rumah-hantu-tycoon Worker must already have its `Stats` entrypoint, or the f
 
 Never put either value in the code.
 
+## Plans
+The Plans tab keeps development plans for each app in this Worker's own database.
+
 ## Adding an app
 Write one file in worker/apps/ and list it in worker/apps/index.js.

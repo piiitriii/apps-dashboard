@@ -4,5 +4,8 @@
   "main": "worker/index.js",
   "assets": { "directory": "./public" },
   // private link to the game's stats; it is not reachable from the internet
-  "services": [{ "binding": "RHT", "service": "rumah-hantu-tycoon", "entrypoint": "Stats" }]
+  "services": [{ "binding": "RHT", "service": "rumah-hantu-tycoon", "entrypoint": "Stats" }],
+  // development plans are stored here
+  "durable_objects": { "bindings": [{ "name": "PLANS", "class_name": "Plans" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plans"] }]
 }

@@ -41,6 +41,24 @@ a{color:inherit}
 nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;white-space:nowrap}
 nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
 .open{margin:6px 0;font-weight:600}
+select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);color:var(--ink);max-width:100%}
+textarea{width:100%;resize:vertical}
+.field{display:block;margin-bottom:8px;min-width:0}
+.field>span{display:block}
+.field input,.field select{width:100%}
+.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.meter{margin:10px 0}
+.mhead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;background:var(--bar)}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px;align-items:start}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+.notes{white-space:pre-wrap;margin:6px 0;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.actions button,.actions select{padding:5px 8px;font-size:13px}
+@media (min-width:900px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
 [hidden]{display:none!important}
 .tables,.overview{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
 /* desktop and landscape: app list on the left, panels spread across the width */
@@ -74,6 +92,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
   <div id="body"></div>
 </div>
 </main>
+<script src="/plans.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -123,7 +142,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
     return box;
   }
   function appView(a) {
-    if (a.error) { const c = card(a.name); c.append(el('p', a.error, 'sub')); return [c]; }
+    if (a.error) { const c = card(a.name); c.append(el('p', a.error, 'sub')); return [c, planCard(a)]; }
     const two = el('div', undefined, a.charts.length === 4 ? 'two n4' : 'two');
     for (const ch of a.charts) { const c = card(ch.title); (ch.type === 'bars' ? rows : columns)(c, ch.data); two.append(c); }
     const tables = a.tables.map((t) => {
@@ -141,7 +160,13 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
     }
     const pair = el('div', undefined, 'tables');
     pair.append(...tables);
-    return [tiles(a.tiles), two, pair, links];
+    return [tiles(a.tiles), planCard(a), two, pair, links];
+  }
+  function planCard(a) {
+    const c = el('section', undefined, 'card'), open = el('button', 'Open plans');
+    open.addEventListener('click', () => { Plans.show(a.name); tab = 'plans'; render(); });
+    c.append(Plans.meter(a.name, 'Development'), open);
+    return c;
   }
   function overview() {
     const grid = el('div', undefined, 'overview');
@@ -150,19 +175,20 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
       open.addEventListener('click', () => { tab = a.id; render(); });
       box.append(open);
       if (a.error) box.append(el('p', a.error, 'sub card')); else box.append(tiles(a.tiles.slice(0, 4)));
+      box.append(planCard(a));
       return box;
     }));
     return [grid];
   }
   function render() {
-    $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps].map((a) => {
+    $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps, { id: 'plans', name: 'Plans' }].map((a) => {
       const b = el('button', a.name);
       b.setAttribute('aria-pressed', a.id === tab);
       b.addEventListener('click', () => { tab = a.id; render(); });
       return b;
     }));
     const one = data.apps.find((a) => a.id === tab);
-    $('body').replaceChildren(...(one ? appView(one) : overview()));
+    $('body').replaceChildren(...(tab === 'plans' ? Plans.view() : one ? appView(one) : overview()));
   }
   function draw(s) {
     data = s; render();
@@ -178,16 +204,23 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
       if (res.status === 401) { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} return locked('Wrong password.'); }
       if (res.status === 503) return locked('No password is set yet. Add the DASH_KEY secret (16+ characters) in Cloudflare.');
       if (!res.ok) throw new Error(res.status);
-      draw(await res.json());
+      const stats = await res.json();
+      // do not redraw under someone who is typing a plan
+      const typing = $('body').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (!typing) { await Plans.load(stats.apps.map((a) => a.name)); draw(stats); }
       try { localStorage.setItem('rht-dash-key', key); } catch (e) {}
       $('login').hidden = true; $('view').hidden = $('tools').hidden = false;
     } catch (e) {
       if ($('view').hidden) locked('Could not load the stats. Try again.'); else $('stamp').textContent = 'Could not refresh. Showing earlier figures.';
     }
   }
+  Plans.setup({
+    api: (path, method, body) => fetch(path, { method, headers: { 'X-Dash-Key': key, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }),
+    redraw: () => { if (data) render(); }
+  });
   $('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; $('key').value = ''; load(); });
   $('refresh').addEventListener('click', load);
-  $('out').addEventListener('click', () => { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} locked(); });
+  $('out').addEventListener('click', () => { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} data = null; $('body').replaceChildren(); Plans.clear(); locked(); });
   setInterval(() => { if (key && !document.hidden) load(); }, 5 * 60000);
   load();
 })();
