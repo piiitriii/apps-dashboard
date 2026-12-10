@@ -68,6 +68,7 @@ textarea{width:100%;resize:vertical}
   nav{flex-direction:column;position:sticky;top:16px;margin:0;white-space:normal}
   nav button{text-align:left}
   .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}
   .two{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tables{grid-template-columns:repeat(auto-fit,minmax(680px,1fr))}
   .overview{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
@@ -93,6 +94,7 @@ textarea{width:100%;resize:vertical}
 </div>
 </main>
 <script src="/plans.js"></script>
+<script src="/costs.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -165,7 +167,7 @@ textarea{width:100%;resize:vertical}
   function planCard(a) {
     const c = el('section', undefined, 'card'), open = el('button', 'Open plans');
     open.addEventListener('click', () => { Plans.show(a.name); tab = 'plans'; render(); });
-    c.append(Plans.meter(a.name, 'Development'), open);
+    c.append(Plans.meter(a.name, 'Development'), Costs.line(a.name), open);
     return c;
   }
   function overview() {
@@ -181,14 +183,14 @@ textarea{width:100%;resize:vertical}
     return [grid];
   }
   function render() {
-    $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps, { id: 'plans', name: 'Plans' }].map((a) => {
+    $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps, { id: 'plans', name: 'Plans' }, { id: 'costs', name: 'Costs' }].map((a) => {
       const b = el('button', a.name);
       b.setAttribute('aria-pressed', a.id === tab);
       b.addEventListener('click', () => { tab = a.id; render(); });
       return b;
     }));
     const one = data.apps.find((a) => a.id === tab);
-    $('body').replaceChildren(...(tab === 'plans' ? Plans.view() : one ? appView(one) : overview()));
+    $('body').replaceChildren(...(tab === 'plans' ? Plans.view() : tab === 'costs' ? Costs.view() : one ? appView(one) : overview()));
   }
   function draw(s) {
     data = s; render();
@@ -207,20 +209,21 @@ textarea{width:100%;resize:vertical}
       const stats = await res.json();
       // do not redraw under someone who is typing a plan
       const typing = $('body').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-      if (!typing) { await Plans.load(stats.apps.map((a) => a.name)); draw(stats); }
+      if (!typing) { const names = stats.apps.map((a) => a.name); await Promise.all([Plans.load(names), Costs.load(names)]); draw(stats); }
       try { localStorage.setItem('rht-dash-key', key); } catch (e) {}
       $('login').hidden = true; $('view').hidden = $('tools').hidden = false;
     } catch (e) {
       if ($('view').hidden) locked('Could not load the stats. Try again.'); else $('stamp').textContent = 'Could not refresh. Showing earlier figures.';
     }
   }
-  Plans.setup({
+  const saved = {
     api: (path, method, body) => fetch(path, { method, headers: { 'X-Dash-Key': key, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }),
     redraw: () => { if (data) render(); }
-  });
+  };
+  Plans.setup(saved); Costs.setup(saved);
   $('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; $('key').value = ''; load(); });
   $('refresh').addEventListener('click', load);
-  $('out').addEventListener('click', () => { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} data = null; $('body').replaceChildren(); Plans.clear(); locked(); });
+  $('out').addEventListener('click', () => { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} data = null; $('body').replaceChildren(); Plans.clear(); Costs.clear(); locked(); });
   setInterval(() => { if (key && !document.hidden) load(); }, 5 * 60000);
   load();
 })();

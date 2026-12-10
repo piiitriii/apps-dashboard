@@ -13,8 +13,9 @@ The rumah-hantu-tycoon Worker must already have its `Stats` entrypoint, or the f
 
 Never put either value in the code.
 
-## Plans
-The Plans tab keeps development plans for each app in this Worker's own database.
+## Plans and costs
+The Plans tab keeps development plans and the Costs tab keeps spending, both in this Worker's own database.
+Cost totals are worked out from the amount, how often it is paid and the first payment date, so they assume the price has not changed.
 
 ## Adding an app
 Write one file in worker/apps/ and list it in worker/apps/index.js.
