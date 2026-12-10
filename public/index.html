@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>My Apps Dashboard</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:light dark;--page:#f6f5f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--line:#e4e2dd;--bar:#2a78d6}
+@media (prefers-color-scheme:dark){:root{--page:#111110;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--line:#33332f;--bar:#3987e5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--ink2);font-size:13px;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+button,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tiles .card{margin:0}
+.big{font-size:28px;font-weight:650}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}
+.two .card{margin:0}
+#tools{white-space:nowrap}
+.hrow{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.hrow .fill{height:12px;background:var(--bar);border-radius:0 4px 4px 0}
+.hrow .n{text-align:right}
+.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line)}
+.col{flex:1;max-width:28px;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+.col i{display:block;width:100%;background:var(--bar);border-radius:4px 4px 0 0}
+.axis{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px;margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--ink2);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+a{color:inherit}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;white-space:nowrap}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.open{margin:6px 0;font-weight:600}
+[hidden]{display:none!important}
+.tables,.overview{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
+/* desktop and landscape: app list on the left, panels spread across the width */
+@media (min-width:900px){
+  main{max-width:1800px;padding:16px 24px}
+  #view{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+  nav{flex-direction:column;position:sticky;top:16px;margin:0;white-space:normal}
+  nav button{text-align:left}
+  .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tables{grid-template-columns:repeat(auto-fit,minmax(680px,1fr))}
+  .overview{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  .overview .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1400px){.two.n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>My Apps Dashboard</h1><p class="sub" id="stamp">Private stats</p></div>
+  <div id="tools" hidden><button id="refresh">Refresh</button> <button id="out">Lock</button></div>
+</header>
+<form class="card" id="login" hidden>
+  <h2>Enter your dashboard password</h2>
+  <input id="key" type="password" autocomplete="current-password" required> <button>Open</button>
+  <p class="sub" id="msg" role="status"></p>
+</form>
+<div id="view" hidden>
+  <nav id="tabs" aria-label="Apps"></nav>
+  <div id="body"></div>
+</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const fmt = (n) => Number(n).toLocaleString('en-MY');
+  let key = ''; try { key = localStorage.getItem('rht-dash-key') || ''; } catch (e) {}
+
+  let data = null, tab = 'all';
+  function rows(box, list) {
+    const max = Math.max(1, ...list.map((r) => r.n));
+    box.append(...list.map((r) => {
+      const row = el('div', undefined, 'hrow'), track = el('div'), bar = el('div', undefined, 'fill');
+      bar.style.width = (r.n / max) * 100 + '%'; track.append(bar);
+      row.append(el('span', r.label), track, el('span', fmt(r.n), 'n'));
+      return row;
+    }));
+  }
+  function columns(box, list) {
+    if (!list.length) return box.append(el('p', 'No data yet.', 'sub'));
+    const max = Math.max(1, ...list.map((d) => d.n));
+    const chart = el('div', undefined, 'cols'), read = el('p', undefined, 'sub');
+    const show = (d) => { read.textContent = d.label + ': ' + fmt(d.n); };
+    for (const d of list) {
+      const col = el('div', undefined, 'col'), bar = el('i');
+      bar.style.height = (d.n / max) * 100 + '%';
+      col.title = d.label + ': ' + d.n; col.tabIndex = 0; col.append(bar);
+      for (const ev of ['pointerenter', 'click', 'focus']) col.addEventListener(ev, () => show(d));
+      chart.append(col);
+    }
+    const axis = el('div', undefined, 'axis');
+    axis.append(el('span', list[0].label), el('span', list.length > 1 ? list[list.length - 1].label : ''));
+    box.append(read, chart, axis);
+    show(list[list.length - 1]);
+  }
+  function card(title) {
+    const c = el('section', undefined, 'card');
+    if (title) c.append(el('h2', title));
+    return c;
+  }
+  function tiles(list) {
+    const box = el('div', undefined, 'tiles');
+    for (const t of list) {
+      const c = el('div', undefined, 'card');
+      c.append(el('div', t.label, 'sub'), el('div', t.value, 'big'), el('div', t.note, 'sub'));
+      box.append(c);
+    }
+    return box;
+  }
+  function appView(a) {
+    if (a.error) { const c = card(a.name); c.append(el('p', a.error, 'sub')); return [c]; }
+    const two = el('div', undefined, a.charts.length === 4 ? 'two n4' : 'two');
+    for (const ch of a.charts) { const c = card(ch.title); (ch.type === 'bars' ? rows : columns)(c, ch.data); two.append(c); }
+    const tables = a.tables.map((t) => {
+      const c = card(t.title), wrap = el('div', undefined, 'scroll'), table = el('table'), head = el('tr');
+      for (const h of t.head) head.append(el('th', h));
+      table.append(head);
+      for (const r of t.rows) { const tr = el('tr'); for (const v of r) tr.append(el('td', v)); table.append(tr); }
+      wrap.append(table); c.append(wrap); return c;
+    });
+    const links = card('Also check');
+    for (const l of a.links) {
+      const p = el('p'), link = el('a', l.label);
+      link.href = l.url; link.target = '_blank'; link.rel = 'noopener';
+      p.append(link, ': ' + l.note); links.append(p);
+    }
+    const pair = el('div', undefined, 'tables');
+    pair.append(...tables);
+    return [tiles(a.tiles), two, pair, links];
+  }
+  function overview() {
+    const grid = el('div', undefined, 'overview');
+    grid.append(...data.apps.map((a) => {
+      const box = el('div'), open = el('button', a.name + ' →', 'open');
+      open.addEventListener('click', () => { tab = a.id; render(); });
+      box.append(open);
+      if (a.error) box.append(el('p', a.error, 'sub card')); else box.append(tiles(a.tiles.slice(0, 4)));
+      return box;
+    }));
+    return [grid];
+  }
+  function render() {
+    $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps].map((a) => {
+      const b = el('button', a.name);
+      b.setAttribute('aria-pressed', a.id === tab);
+      b.addEventListener('click', () => { tab = a.id; render(); });
+      return b;
+    }));
+    const one = data.apps.find((a) => a.id === tab);
+    $('body').replaceChildren(...(one ? appView(one) : overview()));
+  }
+  function draw(s) {
+    data = s; render();
+    $('stamp').textContent = 'Updated ' + new Date(s.now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  function locked(text) {
+    $('view').hidden = $('tools').hidden = true; $('login').hidden = false; $('msg').textContent = text || '';
+  }
+  async function load() {
+    if (!key) return locked();
+    try {
+      const res = await fetch('/api/admin', { headers: { 'X-Dash-Key': key } });
+      if (res.status === 401) { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} return locked('Wrong password.'); }
+      if (res.status === 503) return locked('No password is set yet. Add the DASH_KEY secret (16+ characters) in Cloudflare.');
+      if (!res.ok) throw new Error(res.status);
+      draw(await res.json());
+      try { localStorage.setItem('rht-dash-key', key); } catch (e) {}
+      $('login').hidden = true; $('view').hidden = $('tools').hidden = false;
+    } catch (e) {
+      if ($('view').hidden) locked('Could not load the stats. Try again.'); else $('stamp').textContent = 'Could not refresh. Showing earlier figures.';
+    }
+  }
+  $('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; $('key').value = ''; load(); });
+  $('refresh').addEventListener('click', load);
+  $('out').addEventListener('click', () => { key = ''; try { localStorage.removeItem('rht-dash-key'); } catch (e) {} locked(); });
+  setInterval(() => { if (key && !document.hidden) load(); }, 5 * 60000);
+  load();
+})();
+</script>
+</body>
+</html>
