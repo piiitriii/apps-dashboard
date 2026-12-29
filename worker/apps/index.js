@@ -3,8 +3,9 @@
 // { tiles:[{label,value,note}], charts:[{title,type:'columns'|'bars',data:[{label,n}]}], tables:[{title,head,rows}], links:[{label,url,note}] }
 import rumahHantu from './rumah-hantu.js';
 import sorak from './sorak.js';
+import piiitriii from './piiitriii.js';
 
-export const APPS = [rumahHantu, sorak];
+export const APPS = [rumahHantu, sorak, piiitriii];
 
 export async function loadAll(env) {
   const apps = await Promise.all(APPS.map(async (app) => {

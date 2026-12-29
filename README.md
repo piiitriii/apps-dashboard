@@ -1,6 +1,6 @@
 # My Apps Dashboard
 
-One private page for the stats of all my apps: Rumah Hantu Tycoon and Sorak so far.
+One private page for the stats of all my apps: Rumah Hantu Tycoon, Sorak and piiitriii.com so far.
 
 ## Put it online
 In Cloudflare: Workers & Pages > Create > Import a repository > apps-dashboard. Each push to `main` then deploys it.
