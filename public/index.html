@@ -12,8 +12,13 @@
 <meta name="theme-color" content="#13201c">
 <meta name="apple-mobile-web-app-title" content="P3">
 <style>
-:root{color-scheme:light dark;--page:#f6f5f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--line:#e4e2dd;--bar:#2a78d6}
-@media (prefers-color-scheme:dark){:root{--page:#111110;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--line:#33332f;--bar:#3987e5}}
+:root{color-scheme:light dark;--page:#f4f3f8;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--line:#e3e1ea;--bar:#2a78d6;
+  /* colours dark enough to read as text on a light card */
+  --blue:#1f63c9;--violet:#6d3fd1;--teal:#0f766e;--orange:#c2410c;--pink:#be185d;--green:#15803d;--amber:#a16207;--red:#b91c1c;--slate:#475569;
+  --up:#15803d;--down:#b91c1c;--accent:var(--blue);--mix:12%}
+@media (prefers-color-scheme:dark){:root{--page:#0f0f14;--card:#1a1a22;--ink:#fff;--ink2:#c3c2cf;--line:#34333f;--bar:#3987e5;
+  --blue:#6aa7ff;--violet:#b39bff;--teal:#3fd1c0;--orange:#ff9a5c;--pink:#f47bb5;--green:#5fd27f;--amber:#f2c14e;--red:#ff7a7a;--slate:#a3b1c6;
+  --up:#5fd27f;--down:#ff7a7a;--mix:18%}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 main{max-width:920px;margin:0 auto;padding:16px}
@@ -80,6 +85,41 @@ textarea{width:100%;resize:vertical}
   .overview .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:1400px){.two.n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* colour */
+.tint{background:color-mix(in srgb,var(--accent) var(--mix),var(--card))}
+header{position:relative;padding-bottom:12px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--violet),var(--pink),var(--orange),var(--amber),var(--green),var(--teal),var(--blue))}
+h1{background:linear-gradient(90deg,var(--violet),var(--pink) 45%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+#login{border-top:5px solid var(--violet)}
+#login button,#tools button{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+nav button{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+nav button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:0}
+nav button[aria-pressed=true]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+nav button[aria-pressed=true]::before{background:var(--card)}
+.card{border-top:4px solid var(--accent)}
+.tiles .card{border-top:1px solid var(--line);border-left:5px solid var(--tc,var(--accent));background:color-mix(in srgb,var(--tc,var(--accent)) var(--mix),var(--card))}
+.tiles .card>.sub:first-child{color:var(--tc,var(--accent));font-weight:600}
+h2{color:var(--accent)}
+.hrow .fill{background:var(--rc,var(--accent))}
+.col i{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--card)));opacity:.8}
+.col:last-child i,.col.on i{opacity:1}
+.col.on i{outline:2px solid var(--ink);outline-offset:1px}
+.change{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,var(--card));white-space:nowrap}
+.chip.up{color:var(--up)}.chip.down{color:var(--down)}.chip.same{color:var(--ink2)}
+th{background:color-mix(in srgb,var(--accent) var(--mix),var(--card));color:var(--accent);font-weight:600}
+tr:nth-child(odd) td{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+.track{background:color-mix(in srgb,var(--accent) 18%,var(--line))}
+.track i{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--pink)))}
+.meter strong{color:var(--accent)}
+.open{background:var(--accent);color:var(--card);border-color:var(--accent)}
+.appbox{border-left:5px solid var(--accent);padding-left:10px}
+.headrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.item{border-left:5px solid var(--accent)}
+.chips button{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+.status-planned{--accent:var(--blue)}.status-doing{--accent:var(--amber)}.status-done{--accent:var(--green)}
+a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -98,6 +138,7 @@ textarea{width:100%;resize:vertical}
   <div id="body"></div>
 </div>
 </main>
+<script src="/colors.js"></script>
 <script src="/plans.js"></script>
 <script src="/costs.js"></script>
 <script>
@@ -113,15 +154,30 @@ textarea{width:100%;resize:vertical}
     box.append(...list.map((r) => {
       const row = el('div', undefined, 'hrow'), track = el('div'), bar = el('div', undefined, 'fill');
       bar.style.width = (r.n / max) * 100 + '%'; track.append(bar);
+      row.style.setProperty('--rc', Colors.nth(list.indexOf(r)));
       row.append(el('span', r.label), track, el('span', fmt(r.n), 'n'));
       return row;
     }));
   }
+  // how the latest days compare with the ones before: green up, red down
+  function change(list) {
+    const total = (a) => a.reduce((s, d) => s + d.n, 0);
+    let now, before, what;
+    if (list.length >= 14) { now = total(list.slice(-7)); before = total(list.slice(-14, -7)); what = 'last 7 days vs 7 before'; }
+    else if (list.length >= 2) { now = list[list.length - 1].n; before = list[list.length - 2].n; what = 'vs day before'; }
+    else return null;
+    const dir = now > before ? 'up' : now < before ? 'down' : 'same';
+    const pct = before ? Math.round((Math.abs(now - before) / before) * 100) + '%' : now ? 'new' : '';
+    const text = dir === 'same' ? 'No change, ' + what : (dir === 'up' ? '▲ ' : '▼ ') + pct + ' ' + what;
+    return el('span', text, 'chip ' + dir);
+  }
   function columns(box, list) {
     if (!list.length) return box.append(el('p', 'No data yet.', 'sub'));
+    const ch = change(list);
+    if (ch) { const row = el('div', undefined, 'change'); row.append(ch); box.append(row); }
     const max = Math.max(1, ...list.map((d) => d.n));
     const chart = el('div', undefined, 'cols'), read = el('p', undefined, 'sub');
-    const show = (d) => { read.textContent = d.label + ': ' + fmt(d.n); };
+    const show = (d) => { read.textContent = d.label + ': ' + fmt(d.n); [...chart.children].forEach((c, i) => c.classList.toggle('on', list[i] === d && i !== list.length - 1)); };
     for (const d of list) {
       const col = el('div', undefined, 'col'), bar = el('i');
       bar.style.height = (d.n / max) * 100 + '%';
@@ -141,8 +197,9 @@ textarea{width:100%;resize:vertical}
   }
   function tiles(list) {
     const box = el('div', undefined, 'tiles');
-    for (const t of list) {
+    for (const [i, t] of list.entries()) {
       const c = el('div', undefined, 'card');
+      c.style.setProperty('--tc', Colors.nth(i));
       c.append(el('div', t.label, 'sub'), el('div', t.value, 'big'), el('div', t.note, 'sub'));
       box.append(c);
     }
@@ -178,9 +235,13 @@ textarea{width:100%;resize:vertical}
   function overview() {
     const grid = el('div', undefined, 'overview');
     grid.append(...data.apps.map((a) => {
-      const box = el('div'), open = el('button', a.name + ' →', 'open');
+      const box = Colors.paint(el('div', undefined, 'appbox'), a.name), open = el('button', a.name + ' →', 'open'), head = el('div', undefined, 'headrow');
       open.addEventListener('click', () => { tab = a.id; render(); });
-      box.append(open);
+      const first = !a.error && a.charts.find((c) => c.type === 'columns' && c.data.length);
+      const trend = first && change(first.data);
+      head.append(open);
+      if (trend) { trend.textContent += ' (' + first.title.toLowerCase() + ')'; head.append(trend); }
+      box.append(head);
       if (a.error) box.append(el('p', a.error, 'sub card')); else box.append(tiles(a.tiles.slice(0, 4)));
       box.append(planCard(a));
       return box;
@@ -189,12 +250,13 @@ textarea{width:100%;resize:vertical}
   }
   function render() {
     $('tabs').replaceChildren(...[{ id: 'all', name: 'All apps' }, ...data.apps, { id: 'plans', name: 'Plans' }, { id: 'costs', name: 'Costs' }].map((a) => {
-      const b = el('button', a.name);
+      const b = Colors.paint(el('button', a.name), a.id === 'all' || a.id === 'plans' || a.id === 'costs' ? a.id : a.name);
       b.setAttribute('aria-pressed', a.id === tab);
       b.addEventListener('click', () => { tab = a.id; render(); });
       return b;
     }));
     const one = data.apps.find((a) => a.id === tab);
+    Colors.paint($('body'), one ? one.name : tab);
     $('body').replaceChildren(...(tab === 'plans' ? Plans.view() : tab === 'costs' ? Costs.view() : one ? appView(one) : overview()));
   }
   function draw(s) {

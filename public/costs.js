@@ -130,6 +130,7 @@
       ['Due in 30 days', rm(due.reduce((s, d) => s + d.i.amount, 0)), due.length + (due.length === 1 ? ' payment' : ' payments')]
     ]) {
       const c = el('div', undefined, 'card');
+      c.style.setProperty('--tc', Colors.nth(tiles.children.length + 2));
       c.append(el('div', label, 'sub'), el('div', value, 'big'), el('div', note, 'sub'));
       tiles.append(c);
     }

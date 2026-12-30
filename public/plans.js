@@ -24,7 +24,7 @@
     return { total: list.length, done, doing, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
   }
   function meter(app, title) {
-    const p = progress(app), box = el('div', undefined, 'meter');
+    const p = progress(app), box = Colors.paint(el('div', undefined, 'meter'), app || 'plans');
     const head = el('div', undefined, 'mhead');
     head.append(el('strong', title), el('span', p.total ? `${p.done} of ${p.total} done (${p.pct}%) · ${p.doing} in progress` : 'No plans yet', 'sub'));
     const track = el('div', undefined, 'track'), fill = el('i');
@@ -90,7 +90,7 @@
   }
 
   function itemCard(i) {
-    const c = el('div', undefined, 'item');
+    const c = Colors.paint(el('div', undefined, 'item'), i.app);
     c.append(el('strong', i.title), el('div', i.app, 'sub'));
     if (i.notes) c.append(el('p', i.notes, 'notes'));
     if (i.due) c.append(el('div', (i.status !== 'done' && i.due < today() ? '⚠ Overdue: ' : 'Target: ') + date(i.due), 'sub'));
@@ -113,7 +113,7 @@
     fillApps(filter);
     const chips = el('div', undefined, 'chips');
     for (const [value, label] of [['', 'All apps'], ...appNames().map((a) => [a, a])]) {
-      const b = el('button', label);
+      const b = Colors.paint(el('button', label), value || 'plans');
       b.setAttribute('aria-pressed', filter === value);
       b.addEventListener('click', () => { filter = value; redraw(); });
       chips.append(b);
@@ -125,7 +125,7 @@
     for (const [status, label] of STATUS) {
       const list = shown.filter((i) => i.status === status);
       if (status === 'done') list.sort((a, b) => b.updated - a.updated);
-      const col = el('section', undefined, 'card');
+      const col = el('section', undefined, 'card status-' + status);
       col.append(el('h2', `${label} (${list.length})`), ...(list.length ? list.map(itemCard) : [el('p', 'Nothing here.', 'sub')]));
       board.append(col);
     }
