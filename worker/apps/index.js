@@ -7,9 +7,9 @@ import piiitriii from './piiitriii.js';
 
 export const APPS = [rumahHantu, sorak, piiitriii];
 
-export async function loadAll(env) {
+export async function loadAll(env, request) {
   const apps = await Promise.all(APPS.map(async (app) => {
-    try { return { id: app.id, name: app.name, ...(await app.load(env)) }; }
+    try { return { id: app.id, name: app.name, ...(await app.load(env, request)) }; }
     catch (e) {
       console.error('Dashboard:', app.id, String(e));
       return { id: app.id, name: app.name, error: e.setup || 'Could not load this app. Try again.' };

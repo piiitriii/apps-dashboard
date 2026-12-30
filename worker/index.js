@@ -44,6 +44,6 @@ export default {
     if ((await sha256(given)) !== (await sha256(env.DASH_KEY))) return json({ error: 'key' }, 401);
     if (LISTS[url.pathname]) return saved(request, env, url, LISTS[url.pathname]);
     if (request.method !== 'GET') return json({ error: 'method' }, 405);
-    return json(await loadAll(env));
+    return json(await loadAll(env, request));
   }
 };
